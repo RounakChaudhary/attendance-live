@@ -1,10 +1,9 @@
 // Admin dashboard module
 import { collection, query, where, getDocs, doc, getDoc, setDoc, deleteDoc, serverTimestamp, collectionGroup } from 'https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore.js';
-import { db } from './db.js';
+import { db, getLocalDate } from './db.js';
 import { currentUser, isAdmin } from './auth.js';
 import { showToast } from './auth.js';
 import { calculateStats, isOffDay } from './calc.js';
-import { getLocalDateString } from './db.js';
 
 let cachedUserStats = null;
 let cachedHolidays = null;
@@ -88,8 +87,8 @@ async function loadAllUsers() {
     const now = new Date();
     const year = now.getFullYear();
     const month = now.getMonth();
-    const startDate = getLocalDateString(new Date(year, month, 1));
-    const endDate = getLocalDateString(new Date(year, month + 1, 0));
+    const startDate = getLocalDate(new Date(year, month, 1));
+    const endDate = getLocalDate(new Date(year, month + 1, 0));
     
     // Load all users
     const usersSnap = await getDocs(collection(db, 'users'));
@@ -347,7 +346,7 @@ async function loadHolidays() {
 // Show add holiday modal
 function showAddHolidayModal() {
   const modal = document.getElementById('holidayModal');
-  document.getElementById('holidayDate').value = getLocalDateString(new Date());
+  document.getElementById('holidayDate').value = getLocalDate(new Date());
   document.getElementById('holidayName').value = '';
   document.getElementById('holidayClass').value = '';
   modal.classList.remove('hidden');
