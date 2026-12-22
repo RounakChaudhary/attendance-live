@@ -116,7 +116,9 @@ async function loadAllUsers() {
       const userDays = daysByUser[userDoc.id] || {};
       
       const cfg = userData.cfg || { target: 75, sat: 'second' };
-      const stats = calculateStats(userDays, year, month, cfg);
+      const startDateObj = new Date(year, month, 1);
+      const endDateObj = new Date(year, month + 1, 0);
+      const stats = calculateStats(userDays, startDateObj, endDateObj, cfg.sat);
       
       userStats.push({
         uid: userDoc.id,
