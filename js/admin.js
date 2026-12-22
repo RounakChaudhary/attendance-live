@@ -147,7 +147,7 @@ async function loadAllUsers() {
         row.style.cursor = 'pointer';
         row.addEventListener('click', () => viewUser(user.uid));
         
-        const belowTarget = user.stats.pct < user.cfg.target;
+        const belowTarget = (user.stats.percentage || 0) < user.cfg.target;
         const pctClass = belowTarget ? 'below-target' : '';
         
         row.innerHTML = `
@@ -162,7 +162,7 @@ async function loadAllUsers() {
             </div>
           </td>
           <td>${user.classId ? escapeHtml(user.classId) : '<span style="color:var(--mut)">—</span>'}</td>
-          <td class="${pctClass}">${user.stats.pct.toFixed(1)}%</td>
+          <td class="${pctClass}">${(user.stats.percentage || 0).toFixed(1)}%</td>
           <td>${user.stats.held}</td>
           <td>${user.cfg.target}%</td>
           <td style="color:var(--mut); font-size:13px">${user.lastActive ? formatDate(user.lastActive) : '—'}</td>
