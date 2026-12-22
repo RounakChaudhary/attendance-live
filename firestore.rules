@@ -32,14 +32,14 @@ service cloud.firestore {
     }
     
     // Helper function: validate day document fields
-    function isValidDayData() {
+    function isValidDayData(dayId) {
       let data = request.resource.data;
       let validStatuses = ['school', 'leave', 'holiday', 'half', 'sick', 'exam'];
       
       return data.keys().hasAll(['uid', 'date', 'updatedAt']) &&
              data.uid == request.auth.uid &&
-             data.date == day &&
-             day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+             data.date == dayId &&
+             dayId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
              (!data.keys().hasAny(['s']) || data.s in validStatuses) &&
              (!data.keys().hasAny(['n']) || (data.n is string && data.n.size() <= 300)) &&
              // Only allowed fields: uid, date, s, n, updatedAt
@@ -78,7 +78,7 @@ service cloud.firestore {
         // Allow user to write/delete their own days
         allow write: if isSignedIn() && 
                         request.auth.uid == uid && 
-                        isValidDayData();
+                        isValidDayData(day);
         
         allow delete: if isSignedIn() && request.auth.uid == uid;
       }
