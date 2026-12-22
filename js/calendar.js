@@ -83,6 +83,13 @@ export async function initCalendar() {
   // Render calendar
   renderCalendar();
   
+  // Initialize admin panel if admin
+  import('./admin.js').then(module => {
+    module.initAdmin();
+  }).catch(err => {
+    console.log('Admin module not needed or failed to load:', err);
+  });
+  
   // Event listeners
   prevMonthBtn.addEventListener('click', () => changeMonth(-1));
   nextMonthBtn.addEventListener('click', () => changeMonth(1));

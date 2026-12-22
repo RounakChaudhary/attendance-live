@@ -172,6 +172,124 @@
   </div>
 </aside>
 
+<!-- Admin Panel (only visible to admins) -->
+<div id="adminPanel" class="admin-panel hidden">
+  <div class="card">
+    <h2>🔧 Admin Dashboard</h2>
+    <div class="admin-tabs">
+      <button id="adminUsersTab" class="admin-tab on">Users</button>
+      <button id="adminHolidaysTab" class="admin-tab">Holidays</button>
+      <button id="adminClassesTab" class="admin-tab">Classes</button>
+    </div>
+    
+    <!-- Users Section -->
+    <div id="adminUsersSection" class="admin-section">
+      <div class="admin-toolbar">
+        <button id="refreshUsersBtn" class="ib">🔄 Refresh</button>
+        <button id="exportAllBtn" class="ib">📊 Export All (CSV)</button>
+      </div>
+      <div id="usersLoading" class="loading-inline hidden">Loading users...</div>
+      <div class="table-container">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Class</th>
+              <th>Attendance %</th>
+              <th>Working Days</th>
+              <th>Target</th>
+              <th>Last Active</th>
+            </tr>
+          </thead>
+          <tbody id="usersTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+    
+    <!-- Holidays Section -->
+    <div id="adminHolidaysSection" class="admin-section hidden">
+      <div class="admin-toolbar">
+        <button id="addHolidayBtn" class="ib">➕ Add Holiday</button>
+      </div>
+      <div id="holidaysLoading" class="loading-inline hidden">Loading holidays...</div>
+      <div id="holidaysList"></div>
+    </div>
+    
+    <!-- Classes Section -->
+    <div id="adminClassesSection" class="admin-section hidden">
+      <div class="admin-toolbar">
+        <button id="addClassBtn" class="ib">➕ Create Class</button>
+      </div>
+      <div id="classesLoading" class="loading-inline hidden">Loading classes...</div>
+      <div id="classesList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- User Detail Modal -->
+<div id="userModal" class="modal hidden">
+  <div class="card user-modal-card">
+    <div class="user-modal-header">
+      <div style="display:flex; align-items:center; gap:12px">
+        <img id="userModalPhoto" style="width:48px; height:48px; border-radius:50%; border:2px solid var(--line)">
+        <div>
+          <h2 id="userModalName" style="margin:0"></h2>
+          <p id="userModalEmail" style="margin:0; color:var(--mut); font-size:14px"></p>
+        </div>
+      </div>
+      <button id="closeUserModalBtn" class="ib">Close</button>
+    </div>
+    <div id="userModalLoading" class="loading-inline">Loading user data...</div>
+    <div id="userModalContent" class="hidden">
+      <div id="userModalStats" class="user-modal-stats"></div>
+      <h3 style="margin:20px 0 10px">Recent Attendance</h3>
+      <div id="userModalDays" class="user-modal-days"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Holiday Modal -->
+<div id="holidayModal" class="modal hidden">
+  <div class="card modal-card">
+    <h2>Add Holiday</h2>
+    <label>
+      <span>Date</span>
+      <input type="date" id="holidayDate" class="input">
+    </label>
+    <label>
+      <span>Name</span>
+      <input type="text" id="holidayName" class="input" placeholder="e.g., Republic Day" maxlength="100">
+    </label>
+    <label>
+      <span>Class Code (optional)</span>
+      <input type="text" id="holidayClass" class="input" placeholder="Leave empty for all users">
+    </label>
+    <div class="row" style="margin-top:16px">
+      <button id="cancelHolidayBtn" class="ib">Cancel</button>
+      <button id="saveHolidayBtn" class="ib">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Class Modal -->
+<div id="classModal" class="modal hidden">
+  <div class="card modal-card">
+    <h2>Create Class</h2>
+    <label>
+      <span>Class Name</span>
+      <input type="text" id="className" class="input" placeholder="e.g., Grade 10-A" maxlength="100">
+    </label>
+    <label>
+      <span>Join Code (6-8 chars)</span>
+      <input type="text" id="classCode" class="input" placeholder="Auto-generated" maxlength="8">
+    </label>
+    <div class="row" style="margin-top:16px">
+      <button id="cancelClassBtn" class="ib">Cancel</button>
+      <button id="saveClassBtn" class="ib">Save</button>
+    </div>
+  </div>
+</div>
+
 <!-- Toast notifications -->
 <div class="toast" id="toast"></div>
 
