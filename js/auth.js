@@ -11,8 +11,10 @@ const signInBtn = document.getElementById('signInBtn');
 const signOutBtn = document.getElementById('signOutBtn');
 const userName = document.getElementById('userName');
 const userPhoto = document.getElementById('userPhoto');
+const adminBadge = document.getElementById('adminBadge');
 
 export let currentUser = null;
+export let isAdmin = false;
 
 // Show toast notification
 export function showToast(message) {
@@ -98,6 +100,17 @@ async function initializeApp(user) {
     
     const { isNew, data } = await ensureUserDoc(user);
     
+    // Check if user is admin
+    const adminRef = doc(db, 'admins', user.uid);
+    const adminSnap = await getDoc(adminRef);
+    isAdmin = adminSnap.exists();
+    
+    // Show admin badge if admin
+    if (isAdmin) {
+      adminBadge.classList.remove('hidden');
+      console.log('✅ Admin access detected');
+    }
+    
     // Check consent
     if (isNew || !data.consentAt) {
       showConsent(user);
@@ -147,4 +160,4 @@ signInBtn.addEventListener('click', signIn);
 signOutBtn.addEventListener('click', handleSignOut);
 
 // Export for other modules
-export { auth };
+export { auth, isAdmin };

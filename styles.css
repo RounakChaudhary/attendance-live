@@ -270,6 +270,21 @@ button {
   font-size: 15px;
 }
 
+.admin-badge {
+  font-size: 13px;
+  padding: 4px 10px;
+  background: linear-gradient(135deg, #7c5cff, #a78bfa);
+  border-radius: 12px;
+  font-weight: 600;
+  animation: glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  to {
+    box-shadow: 0 0 12px rgba(124, 92, 255, 0.5);
+  }
+}
+
 /* Main layout */
 .wrap {
   position: relative;
