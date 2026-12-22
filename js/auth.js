@@ -168,4 +168,4 @@ signInBtn.addEventListener('click', signIn);
 signOutBtn.addEventListener('click', handleSignOut);
 
 // Export for other modules
-export { auth, isAdmin };
+export { auth };
