@@ -59,10 +59,9 @@ export function initAdmin() {
 // Switch admin tabs
 function switchAdminTab(tab) {
   ['users', 'holidays', 'classes'].forEach(t => {
-    document.getElementById(`adminUsersTab`)?.classList.toggle('on', t === 'users');
-    document.getElementById(`adminHolidaysTab`)?.classList.toggle('on', t === 'holidays');
-    document.getElementById(`adminClassesTab`)?.classList.toggle('on', t === 'classes');
+    document.getElementById(`admin${t.charAt(0).toUpperCase() + t.slice(1)}Tab`)?.classList.toggle('on', t === tab);
     document.getElementById(`admin${t.charAt(0).toUpperCase() + t.slice(1)}Section`)?.classList.toggle('hidden', t !== tab);
+  });
   });
   
   if (tab === 'users') loadAllUsers();
