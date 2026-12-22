@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Test</title>
+<style>
+  body {
+    font-family: system-ui, sans-serif;
+    max-width: 600px;
+    margin: 50px auto;
+    padding: 20px;
+    background: #0a0c13;
+    color: #e8ebf7;
+  }
+  .box {
+    background: #131827;
+    border: 1px solid #222a3f;
+    border-radius: 12px;
+    padding: 20px;
+    margin: 15px 0;
+  }
+  button {
+    background: #7c5cff;
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    margin-right: 10px;
+  }
+  button:hover {
+    background: #9070ff;
+  }
+  #result {
+    margin-top: 20px;
+    white-space: pre-wrap;
+    font-family: monospace;
+  }
+  .success { color: #34d399; }
+  .error { color: #f87171; }
+  .info { color: #22d3ee; }
+</style>
+</head>
+<body>
+
+<h1>🔍 Admin Access Test</h1>
+
+<div class="box">
+  <h2>Step 1: Sign In</h2>
+  <button id="signInBtn">Sign in with Google</button>
+  <div id="userInfo"></div>
+</div>
+
+<div class="box">
+  <h2>Step 2: Check Admin Status</h2>
+  <button id="checkAdminBtn" disabled>Check if I'm Admin</button>
+  <button id="createAdminBtn" disabled>Create Admin Doc (Auto)</button>
+  <div id="result"></div>
+</div>
+
+<div class="box">
+  <h3>Manual Setup Instructions:</h3>
+  <ol>
+    <li>Sign in above and copy your User ID</li>
+    <li>Go to <a href="https://console.firebase.google.com/project/attendance-tracker-b8fe1/firestore/data" target="_blank">Firestore Console</a></li>
+    <li>Click "Start collection" or the + button</li>
+    <li>Collection ID: <code>admins</code></li>
+    <li>Document ID: <code>[paste your UID here]</code></li>
+    <li>Add field: <code>role</code> (string) = <code>admin</code></li>
+    <li>Click Save</li>
+  </ol>
+</div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.0/firebase-app.js';
+import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.0/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAGAX8GnsnQY9lSfjQNhxB17WWTSb37qiQ",
+  authDomain: "attendance-tracker-b8fe1.firebaseapp.com",
+  projectId: "attendance-tracker-b8fe1",
+  storageBucket: "attendance-tracker-b8fe1.firebasestorage.app",
+  messagingSenderId: "253527318965",
+  appId: "1:253527318965:web:7428bb19c435cbe1e139fc",
+  measurementId: "G-T091KXXYRJ"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const signInBtn = document.getElementById('signInBtn');
+const checkAdminBtn = document.getElementById('checkAdminBtn');
+const createAdminBtn = document.getElementById('createAdminBtn');
+const userInfo = document.getElementById('userInfo');
+const result = document.getElementById('result');
+
+let currentUser = null;
+
+signInBtn.addEventListener('click', async () => {
+  try {
+    const provider = new GoogleAuthProvider();
+    await signInWithPopup(auth, provider);
+  } catch (error) {
+    result.innerHTML = `<span class="error">Sign-in error: ${error.message}</span>`;
+  }
+});
+
+checkAdminBtn.addEventListener('click', async () => {
+  if (!currentUser) return;
+  
+  result.innerHTML = '<span class="info">Checking admin status...</span>';
+  
+  try {
+    const adminRef = doc(db, 'admins', currentUser.uid);
+    console.log('Checking document:', `admins/${currentUser.uid}`);
+    
+    const adminSnap = await getDoc(adminRef);
+    
+    if (adminSnap.exists()) {
+      const data = adminSnap.data();
+      result.innerHTML = `<span class="success">✅ ADMIN DOCUMENT EXISTS!</span>\n\nDocument data:\n${JSON.stringify(data, null, 2)}\n\nPath: admins/${currentUser.uid}`;
+    } else {
+      result.innerHTML = `<span class="error">❌ No admin document found</span>\n\nExpected path: admins/${currentUser.uid}\n\nThe document does not exist. Use the button below to create it, or follow the manual instructions.`;
+    }
+  } catch (error) {
+    result.innerHTML = `<span class="error">Error checking admin: ${error.message}</span>\n\nFull error:\n${JSON.stringify(error, null, 2)}`;
+  }
+});
+
+createAdminBtn.addEventListener('click', async () => {
+  if (!currentUser) return;
+  
+  if (!confirm(`Create admin document for ${currentUser.email}?\n\nThis will make you an admin with full access.`)) {
+    return;
+  }
+  
+  result.innerHTML = '<span class="info">Creating admin document...</span>';
+  
+  try {
+    const adminRef = doc(db, 'admins', currentUser.uid);
+    await setDoc(adminRef, {
+      role: 'admin',
+      email: currentUser.email,
+      createdAt: new Date().toISOString()
+    });
+    
+    result.innerHTML = `<span class="success">✅ Admin document created!</span>\n\nPath: admins/${currentUser.uid}\n\nNow click "Check if I'm Admin" to verify.`;
+  } catch (error) {
+    result.innerHTML = `<span class="error">❌ Failed to create admin document</span>\n\nError: ${error.message}\n\nYou may need to create it manually in the Firebase console.\n\nFull error:\n${JSON.stringify(error, null, 2)}`;
+  }
+});
+
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    currentUser = user;
+    signInBtn.textContent = 'Signed In ✓';
+    signInBtn.disabled = true;
+    checkAdminBtn.disabled = false;
+    createAdminBtn.disabled = false;
+    
+    userInfo.innerHTML = `
+      <div style="margin-top: 15px; padding: 12px; background: rgba(124, 92, 255, 0.1); border-radius: 8px;">
+        <div><strong>Name:</strong> ${user.displayName}</div>
+        <div><strong>Email:</strong> ${user.email}</div>
+        <div style="margin-top: 8px;"><strong>User ID (UID):</strong></div>
+        <div style="background: #0a0c13; padding: 8px; border-radius: 4px; margin-top: 4px; font-family: monospace; word-break: break-all;">${user.uid}</div>
+      </div>
+    `;
+  } else {
+    currentUser = null;
+    signInBtn.textContent = 'Sign in with Google';
+    signInBtn.disabled = false;
+    checkAdminBtn.disabled = true;
+    createAdminBtn.disabled = true;
+    userInfo.innerHTML = '';
+    result.innerHTML = '';
+  }
+});
+</script>
+
+</body>
+</html>
