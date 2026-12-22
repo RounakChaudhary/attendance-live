@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calc.js Tests</title>
+<style>
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 0 20px;
+    background: #0a0c13;
+    color: #e8ebf7;
+  }
+  h1 { margin-bottom: 8px; }
+  .subtitle { color: #8891b0; margin-bottom: 32px; }
+  .test {
+    background: #131827;
+    border: 1px solid #222a3f;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .test.pass {
+    border-left: 4px solid #34d399;
+  }
+  .test.fail {
+    border-left: 4px solid #f87171;
+  }
+  .test-name {
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .test-result {
+    font-size: 14px;
+    color: #8891b0;
+  }
+  .test.fail .test-result {
+    color: #f87171;
+  }
+  .summary {
+    background: #1b2236;
+    border: 2px solid #34d399;
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 32px;
+    text-align: center;
+  }
+  .summary.has-failures {
+    border-color: #f87171;
+  }
+  .summary-title {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .summary-stats {
+    color: #8891b0;
+  }
+</style>
+</head>
+<body>
+  <h1>calc.js Tests</h1>
+  <p class="subtitle">Attendance calculation logic unit tests</p>
+  <div id="results"></div>
+  <div id="summary" class="summary"></div>
+
+  <script type="module">
+    import { calculateStats, calculateTarget, calculateStreak, isOffDay } from '../js/calc.js';
+
+    const results = [];
+    
+    function test(name, fn) {
+      try {
+        fn();
+        results.push({ name, pass: true, message: 'Passed' });
+      } catch (error) {
+        results.push({ name, pass: false, message: error.message });
+      }
+    }
+
+    function assert(condition, message) {
+      if (!condition) throw new Error(message);
+    }
+
+    function assertEq(actual, expected, label) {
+      if (actual !== expected) {
+        throw new Error(`${label}: expected ${expected}, got ${actual}`);
+      }
+    }
+
+    function formatDate(y, m, d) {
+      return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+
+    // Test vector from spec
+    test('Test vector: school=18, leave=2, half=1', () => {
+      const data = {};
+      // 18 school days
+      for (let i = 1; i <= 18; i++) {
+        data[formatDate(2024, 1, i)] = { s: 'school' };
+      }
+      // 2 leave days
+      data[formatDate(2024, 1, 19)] = { s: 'leave' };
+      data[formatDate(2024, 1, 20)] = { s: 'leave' };
+      // 1 half day
+      data[formatDate(2024, 1, 21)] = { s: 'half' };
+      
+      const start = new Date(2024, 0, 1);
+      const end = new Date(2024, 0, 31);
+      const stats = calculateStats(data, start, end, 'second');
+      
+      assertEq(stats.attended, 18.5, 'attended');
+      assertEq(stats.absent, 2.5, 'absent');
+      assertEq(stats.held, 21, 'held');
+      
+      const pct = Math.round(stats.percentage * 1000) / 1000;
+      assertEq(pct, 88.095, 'percentage');
+      
+      const target = calculateTarget(stats.attended, stats.held, 75);
+      assertEq(target.canMiss, 3, 'can_miss');
+      assert(target.needInARow === null, 'needInARow should be null when above target');
+    });
+
+    // Empty month
+    test('Empty month (no data)', () => {
+      const data = {};
+      const start = new Date(2024, 0, 1);
+      const end = new Date(2024, 0, 31);
+      const stats = calculateStats(data, start, end, 'second');
+      
+      assertEq(stats.attended, 0, 'attended');
+      assertEq(stats.absent, 0, 'absent');
+      assertEq(stats.held, 0, 'held');
+      assertEq(stats.percentage, 0, 'percentage');
+    });
+
+    // 100% attendance
+    test('100% attendance', () => {
+      const data = {};
+      for (let i = 1; i <= 10; i++) {
+        data[formatDate(2024, 1, i)] = { s: 'school' };
+      }
+      
+      const start = new Date(2024, 0, 1);
+      const end = new Date(2024, 0, 31);
+      const stats = calculateStats(data, start, end, 'second');
+      
+      assertEq(stats.attended, 10, 'attended');
+      assertEq(stats.absent, 0, 'absent');
+      assertEq(stats.percentage, 100, 'percentage');
+    });
+
+    // 0% attendance (all leave)
+    test('0% attendance (all leave)', () => {
+      const data = {};
+      for (let i = 1; i <= 5; i++) {
+        data[formatDate(2024, 1, i)] = { s: 'leave' };
+      }
+      
+      const start = new Date(2024, 0, 1);
+      const end = new Date(2024, 0, 31);
+      const stats = calculateStats(data, start, end, 'second');
+      
+      assertEq(stats.attended, 0, 'attended');
+      assertEq(stats.absent, 5, 'absent');
+      assertEq(stats.percentage, 0, 'percentage');
+    });
+
+    // 2nd Saturday detection (dates 8-14)
+    test('2nd Saturday detection (dates 8-14)', () => {
+      // January 2024: 1st is Monday, so Saturdays are 6, 13, 20, 27
+      // 2nd Saturday is 13th (date 13 is in range 8-14)
+      const sat6 = new Date(2024, 0, 6);
+      const sat13 = new Date(2024, 0, 13);
+      const sat20 = new Date(2024, 0, 20);
+      
+      assert(!isOffDay(sat6, 'second'), 'Jan 6 (1st Saturday) should not be off');
+      assert(isOffDay(sat13, 'second'), 'Jan 13 (2nd Saturday) should be off');
+      assert(!isOffDay(sat20, 'second'), 'Jan 20 (3rd Saturday) should not be off');
+    });
+
+    // Sunday always off
+    test('Sunday always off', () => {
+      const sun = new Date(2024, 0, 7); // Sunday
+      assert(isOffDay(sun, 'second'), 'Sunday should be off (second)');
+      assert(isOffDay(sun, 'all'), 'Sunday should be off (all)');
+      assert(isOffDay(sun, 'none'), 'Sunday should be off (none)');
+    });
+
+    // Saturday rules
+    test('Saturday rules: all', () => {
+      const sat = new Date(2024, 0, 6);
+      assert(isOffDay(sat, 'all'), 'All Saturdays should be off');
+    });
+
+    test('Saturday rules: none', () => {
+      const sat = new Date(2024, 0, 6);
+      assert(!isOffDay(sat, 'none'), 'No Saturdays should be off (except 2nd check)');
+    });
+
+    // Leap year February
+    test('Leap year February 2024', () => {
+      const data = {};
+      // Feb 29, 2024 exists (leap year)
+      data[formatDate(2024, 2, 29)] = { s: 'school' };
+      
+      const start = new Date(2024, 1, 1);
+      const end = new Date(2024, 1, 29);
+      const stats = calculateStats(data, start, end, 'second');
+      
+      assertEq(stats.counts.school, 1, 'school count');
+      assertEq(stats.attended, 1, 'attended');
+    });
+
+    // Half day calculation
+    test('Half day counts as 0.5 attended + 0.5 absent', () => {
+      const data = {
+        [formatDate(2024, 1, 1)]: { s: 'half' },
+        [formatDate(2024, 1, 2)]: { s: 'half' }
+      };
+      
+      const start = new Date(2024, 0, 1);
+      const end = new Date(2024, 0, 31);
+      const stats = calculateStats(data, start, end, 'second');
+      
+      assertEq(stats.attended, 1, 'attended (2 half = 1)');
+      assertEq(stats.absent, 1, 'absent (2 half = 1)');
+      assertEq(stats.held, 2, 'held');
+      assertEq(stats.percentage, 50, 'percentage');
+    });
+
+    // Exam counts as attended
+    test('Exam counts as attended', () => {
+      const data = {
+        [formatDate(2024, 1, 1)]: { s: 'exam' },
+        [formatDate(2024, 1, 2)]: { s: 'exam' }
+      };
+      
+      const start = new Date(2024, 0, 1);
+      const end = new Date(2024, 0, 31);
+      const stats = calculateStats(data, start, end, 'second');
+      
+      assertEq(stats.attended, 2, 'attended');
+      assertEq(stats.percentage, 100, 'percentage');
+    });
+
+    // Holiday doesn't count in held
+    test('Holiday excluded from held calculation', () => {
+      const data = {
+        [formatDate(2024, 1, 1)]: { s: 'school' },
+        [formatDate(2024, 1, 2)]: { s: 'holiday' }
+      };
+      
+      const start = new Date(2024, 0, 1);
+      const end = new Date(2024, 0, 31);
+      const stats = calculateStats(data, start, end, 'second');
+      
+      assertEq(stats.attended, 1, 'attended');
+      assertEq(stats.held, 1, 'held (holiday not counted)');
+      assertEq(stats.percentage, 100, 'percentage');
+    });
+
+    // Target calculation: need days in a row
+    test('Below target: need X days in a row', () => {
+      const attended = 5;
+      const held = 10;
+      const target = calculateTarget(attended, held, 75);
+      
+      assert(target.canMiss === null, 'canMiss should be null');
+      // (0.75 * 10 - 5) / (1 - 0.75) = (7.5 - 5) / 0.25 = 2.5 / 0.25 = 10
+      assertEq(target.needInARow, 10, 'needInARow');
+    });
+
+    // Streak calculation
+    test('Streak: consecutive school/exam/half days', () => {
+      const today = new Date(2024, 0, 10);
+      const data = {
+        [formatDate(2024, 1, 10)]: { s: 'school' },
+        [formatDate(2024, 1, 9)]: { s: 'school' },
+        [formatDate(2024, 1, 8)]: { s: 'exam' },
+        // Jan 7 is Sunday (off day, doesn't break streak)
+        [formatDate(2024, 1, 6)]: { s: 'half' },
+        [formatDate(2024, 1, 5)]: { s: 'leave' } // This breaks streak
+      };
+      
+      const streak = calculateStreak(data, today);
+      // Jan 10, 9, 8 (school/exam), skip 7 (Sunday), 6 (half) = 4 days
+      assertEq(streak, 4, 'streak');
+    });
+
+    // Streak: unmarked today doesn't break
+    test('Streak: unmarked today doesn\'t break', () => {
+      const today = new Date(2024, 0, 10);
+      const data = {
+        // Jan 10 (today) is unmarked
+        [formatDate(2024, 1, 9)]: { s: 'school' },
+        [formatDate(2024, 1, 8)]: { s: 'school' }
+      };
+      
+      const streak = calculateStreak(data, today);
+      assertEq(streak, 2, 'streak (today unmarked doesn\'t break)');
+    });
+
+    // Edge case: exactly at target
+    test('Exactly at target percentage', () => {
+      const attended = 15;
+      const held = 20;
+      const target = calculateTarget(attended, held, 75);
+      
+      // 15/20 = 75%, exactly at target
+      // can_miss = floor(15/0.75 - 20) = floor(20 - 20) = 0
+      assertEq(target.canMiss, 0, 'canMiss');
+      assert(target.needInARow === null, 'needInARow should be null');
+    });
+
+    // Render results
+    const resultsEl = document.getElementById('results');
+    const summaryEl = document.getElementById('summary');
+    
+    let passed = 0;
+    let failed = 0;
+    
+    results.forEach(r => {
+      if (r.pass) passed++;
+      else failed++;
+      
+      const div = document.createElement('div');
+      div.className = `test ${r.pass ? 'pass' : 'fail'}`;
+      div.innerHTML = `
+        <div class="test-name">${r.pass ? '✓' : '✗'} ${r.name}</div>
+        <div class="test-result">${r.message}</div>
+      `;
+      resultsEl.appendChild(div);
+    });
+    
+    summaryEl.className = `summary ${failed > 0 ? 'has-failures' : ''}`;
+    summaryEl.innerHTML = `
+      <div class="summary-title">${failed === 0 ? '✓ All tests passed!' : `✗ ${failed} test(s) failed`}</div>
+      <div class="summary-stats">${passed} passed, ${failed} failed, ${results.length} total</div>
+    `;
+  </script>
+</body>
+</html>

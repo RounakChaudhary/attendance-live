@@ -100,11 +100,61 @@
           <div class="msg" id="statsMsg"></div>
         </div>
         <div class="stats" id="stats"></div>
+        
+        <!-- Settings -->
+        <div class="tgt">
+          <span>Target</span>
+          <input type="number" id="targetInput" min="1" max="100" value="75">
+          <span>%</span>
+        </div>
+        <div class="tgt">
+          <span>Saturdays off</span>
+          <select id="satInput">
+            <option value="second">2nd only</option>
+            <option value="all">All</option>
+            <option value="none">None</option>
+          </select>
+        </div>
+        <div class="row" style="margin-top:16px">
+          <button class="ib" id="settingsBtn">⚙️ Settings</button>
+        </div>
       </section>
       <section class="card" style="animation-delay:.22s">
         <div class="msg" id="streak"></div>
       </section>
     </aside>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal" id="settingsModal">
+  <div class="card" style="max-width:560px">
+    <h2 style="margin-top:0">Settings & Data</h2>
+    
+    <h3 style="margin:16px 0 8px;font-size:16px">Import from Local App</h3>
+    <p class="msg" style="margin-bottom:8px">Paste your local app backup JSON below:</p>
+    <textarea id="importText" style="min-height:120px" placeholder='{"data":{"2024-01-15":{"s":"school","n":"note"}},"cfg":{"target":75,"sat":"second"}}'></textarea>
+    <label class="consent-checkbox" style="margin:8px 0">
+      <input type="checkbox" id="overwriteCheck">
+      <span>Overwrite existing days if conflicts</span>
+    </label>
+    <div class="row">
+      <button class="ib" id="importBtn">Import</button>
+    </div>
+    
+    <h3 style="margin:24px 0 8px;font-size:16px">Export Data</h3>
+    <div class="row">
+      <button class="ib" id="exportJSONBtn">Export JSON</button>
+      <button class="ib" id="exportCSVBtn">Export CSV</button>
+    </div>
+    
+    <h3 style="margin:24px 0 8px;font-size:16px;color:var(--leave)">Danger Zone</h3>
+    <p class="msg" style="margin-bottom:8px">This will permanently delete your account and all attendance data. This cannot be undone.</p>
+    <button class="ib danger" id="deleteAccountBtn">Delete My Account and All Data</button>
+    
+    <div class="row" style="margin-top:24px">
+      <button class="ib" id="settingsCloseBtn">Close</button>
+    </div>
   </div>
 </div>
 

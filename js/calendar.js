@@ -2,6 +2,8 @@
 import { collection, query, where, getDocs, doc, setDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore.js';
 import { db, formatDateKey, parseDate, getLocalDate } from './db.js';
 import { currentUser, showToast } from './auth.js';
+import { initStats, updateStats } from './stats.js';
+import { loadUserConfig, saveUserConfig, importBackup, exportToJSON, exportToCSV, deleteAccount } from './settings.js';
 
 // Status definitions
 export const STATUSES = {
@@ -18,8 +20,8 @@ const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 // State
 let currentYear, currentMonth;
 let selectedDateKey = null;
-let daysData = {}; // { 'YYYY-MM-DD': { s: 'school', n: 'note', updatedAt } }
-let userConfig = { target: 75, sat: 'second' };
+export let daysData = {}; // { 'YYYY-MM-DD': { s: 'school', n: 'note', updatedAt } }
+export let userConfig = { target: 75, sat: 'second' };
 
 // Elements
 const calendarEl = document.getElementById('calendar');
@@ -28,6 +30,19 @@ const prevMonthBtn = document.getElementById('prevMonth');
 const nextMonthBtn = document.getElementById('nextMonth');
 const todayBtn = document.getElementById('todayBtn');
 const legendEl = document.getElementById('legend');
+
+// Settings elements
+const targetInput = document.getElementById('targetInput');
+const satInput = document.getElementById('satInput');
+const settingsBtn = document.getElementById('settingsBtn');
+const settingsModal = document.getElementById('settingsModal');
+const settingsCloseBtn = document.getElementById('settingsCloseBtn');
+const importText = document.getElementById('importText');
+const overwriteCheck = document.getElementById('overwriteCheck');
+const importBtn = document.getElementById('importBtn');
+const exportJSONBtn = document.getElementById('exportJSONBtn');
+const exportCSVBtn = document.getElementById('exportCSVBtn');
+const deleteAccountBtn = document.getElementById('deleteAccountBtn');
 
 // Drawer elements
 const scrim = document.getElementById('scrim');
@@ -54,8 +69,16 @@ export async function initCalendar() {
     )
     .join('');
   
+  // Load user config
+  userConfig = await loadUserConfig();
+  targetInput.value = userConfig.target;
+  satInput.value = userConfig.sat;
+  
   // Load user's days data
   await loadDaysData();
+  
+  // Initialize stats
+  initStats(daysData, userConfig);
   
   // Render calendar
   renderCalendar();
@@ -71,18 +94,27 @@ export async function initCalendar() {
   statusOpts.addEventListener('click', handleStatusClick);
   noteInput.addEventListener('input', handleNoteInput);
   
+  // Settings event listeners
+  targetInput.addEventListener('change', handleConfigChange);
+  satInput.addEventListener('change', handleConfigChange);
+  settingsBtn.addEventListener('click', () => settingsModal.classList.add('on'));
+  settingsCloseBtn.addEventListener('click', () => settingsModal.classList.remove('on'));
+  importBtn.addEventListener('click', handleImport);
+  exportJSONBtn.addEventListener('click', handleExportJSON);
+  exportCSVBtn.addEventListener('click', handleExportCSV);
+  deleteAccountBtn.addEventListener('click', handleDeleteAccount);
+  
   // Keyboard shortcuts
   document.addEventListener('keydown', handleKeyboard);
   
   console.log('Calendar initialized');
 }
 
-// Load user's days data for current month
+// Load user's days data
 async function loadDaysData() {
   if (!currentUser) return;
   
   try {
-    // Load all days for current user (we'll optimize this later with date range queries)
     const daysRef = collection(db, 'users', currentUser.uid, 'days');
     const snapshot = await getDocs(daysRef);
     
@@ -173,6 +205,9 @@ function renderCalendar(direction = 0) {
   }
   
   calendarEl.innerHTML = html;
+  
+  // Update stats
+  updateStats(daysData, userConfig);
 }
 
 // Change month
@@ -368,6 +403,148 @@ async function clearDay() {
   } catch (error) {
     console.error('Error clearing day:', error);
     showToast('Failed to clear');
+  }
+}
+
+// Handle config change
+async function handleConfigChange() {
+  const newTarget = Math.min(100, Math.max(1, parseInt(targetInput.value) || 75));
+  const newSat = satInput.value;
+  
+  targetInput.value = newTarget;
+  
+  userConfig = { target: newTarget, sat: newSat };
+  
+  try {
+    await saveUserConfig(userConfig);
+    renderCalendar();
+    showToast('Settings saved');
+  } catch (error) {
+    console.error('Error saving config:', error);
+    showToast('Failed to save settings');
+  }
+}
+
+// Handle import
+async function handleImport() {
+  const text = importText.value.trim();
+  if (!text) {
+    showToast('Please paste backup text');
+    return;
+  }
+  
+  const overwrite = overwriteCheck.checked;
+  
+  if (!confirm(`Import attendance data? ${overwrite ? 'Existing dates will be overwritten.' : 'Conflicting dates will be skipped.'}`)) {
+    return;
+  }
+  
+  try {
+    importBtn.disabled = true;
+    importBtn.textContent = 'Importing...';
+    
+    const result = await importBackup(text, overwrite);
+    
+    // Reload data
+    await loadDaysData();
+    userConfig = result.config;
+    targetInput.value = userConfig.target;
+    satInput.value = userConfig.sat;
+    
+    renderCalendar();
+    settingsModal.classList.remove('on');
+    showToast(`Imported ${result.imported} days`);
+    importText.value = '';
+  } catch (error) {
+    console.error('Import error:', error);
+    showToast('Import failed: ' + error.message);
+  } finally {
+    importBtn.disabled = false;
+    importBtn.textContent = 'Import';
+  }
+}
+
+// Handle export JSON
+async function handleExportJSON() {
+  try {
+    exportJSONBtn.disabled = true;
+    exportJSONBtn.textContent = 'Exporting...';
+    
+    const json = await exportToJSON();
+    
+    // Download
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `attendance-backup-${getLocalDate()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    
+    showToast('Exported to JSON');
+  } catch (error) {
+    console.error('Export error:', error);
+    showToast('Export failed');
+  } finally {
+    exportJSONBtn.disabled = false;
+    exportJSONBtn.textContent = 'Export JSON';
+  }
+}
+
+// Handle export CSV
+async function handleExportCSV() {
+  try {
+    exportCSVBtn.disabled = true;
+    exportCSVBtn.textContent = 'Exporting...';
+    
+    const csv = await exportToCSV();
+    
+    // Download
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `attendance-${getLocalDate()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    
+    showToast('Exported to CSV');
+  } catch (error) {
+    console.error('Export error:', error);
+    showToast('Export failed');
+  } finally {
+    exportCSVBtn.disabled = false;
+    exportCSVBtn.textContent = 'Export CSV';
+  }
+}
+
+// Handle delete account
+async function handleDeleteAccount() {
+  const confirm1 = confirm('⚠️ WARNING: This will permanently delete your account and ALL attendance data. This CANNOT be undone. Are you absolutely sure?');
+  if (!confirm1) return;
+  
+  const confirm2 = confirm('This is your last chance. Type OK in the next dialog to confirm deletion.');
+  if (!confirm2) return;
+  
+  const typed = prompt('Type OK (in capital letters) to confirm account deletion:');
+  if (typed !== 'OK') {
+    showToast('Deletion cancelled');
+    return;
+  }
+  
+  try {
+    deleteAccountBtn.disabled = true;
+    deleteAccountBtn.textContent = 'Deleting...';
+    
+    await deleteAccount();
+    
+    // User will be signed out automatically by auth state change
+    showToast('Account deleted');
+  } catch (error) {
+    console.error('Delete account error:', error);
+    showToast('Deletion failed: ' + error.message);
+    deleteAccountBtn.disabled = false;
+    deleteAccountBtn.textContent = 'Delete My Account and All Data';
   }
 }
 
