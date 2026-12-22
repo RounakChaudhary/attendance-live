@@ -62,7 +62,6 @@ function switchAdminTab(tab) {
     document.getElementById(`admin${t.charAt(0).toUpperCase() + t.slice(1)}Tab`)?.classList.toggle('on', t === tab);
     document.getElementById(`admin${t.charAt(0).toUpperCase() + t.slice(1)}Section`)?.classList.toggle('hidden', t !== tab);
   });
-  });
   
   if (tab === 'users') loadAllUsers();
   if (tab === 'holidays') loadHolidays();
