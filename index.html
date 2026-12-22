@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Attendance Tracker</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.json">
+</head>
+<body>
+<div class="blob b1"></div>
+<div class="blob b2"></div>
+
+<!-- Sign-in screen -->
+<div id="signInScreen" class="sign-in-screen">
+  <div class="sign-in-card">
+    <h1>📚 Attendance Tracker</h1>
+    <p>Track your school attendance with ease</p>
+    <button id="signInBtn" class="btn-primary">Sign in with Google</button>
+    <p class="privacy-link">By signing in, you agree to our <a href="privacy.html" target="_blank">Privacy Notice</a></p>
+  </div>
+</div>
+
+<!-- Consent gate (hidden initially) -->
+<div id="consentGate" class="modal">
+  <div class="card consent-card">
+    <h2>Welcome! 👋</h2>
+    <div class="consent-content">
+      <h3>Privacy Notice</h3>
+      <p><strong>What we store:</strong></p>
+      <ul>
+        <li>Your Google name, email, and profile photo</li>
+        <li>Your attendance entries and notes</li>
+        <li>Your class and settings (target %, Saturday preference)</li>
+      </ul>
+      <p><strong>Important:</strong></p>
+      <ul>
+        <li>Your administrator can see all your data, including day-by-day entries and notes</li>
+        <li>All data is stored securely in Google Firebase</li>
+        <li>Do not write sensitive or personal information in notes</li>
+        <li>If you are under 18, please use this app only with parent/guardian knowledge</li>
+      </ul>
+      <p><strong>Your rights:</strong></p>
+      <ul>
+        <li>You can delete all your data at any time using the delete button in settings</li>
+        <li>No ads, no selling your data, no tracking</li>
+      </ul>
+      <p class="consent-footer">
+        <a href="privacy.html" target="_blank">Read full privacy notice</a>
+      </p>
+    </div>
+    <label class="consent-checkbox">
+      <input type="checkbox" id="consentCheckbox">
+      <span>I have read and accept the privacy notice</span>
+    </label>
+    <button id="consentAcceptBtn" class="btn-primary" disabled>Continue</button>
+  </div>
+</div>
+
+<!-- Main app (hidden initially) -->
+<div id="app" class="hidden">
+  <!-- Header -->
+  <header class="app-header">
+    <div class="user-info">
+      <img id="userPhoto" class="user-photo" alt="User photo">
+      <span id="userName" class="user-name"></span>
+    </div>
+    <button id="signOutBtn" class="ib">Sign out</button>
+  </header>
+
+  <div class="wrap">
+    <!-- Calendar section -->
+    <section class="card">
+      <div class="head">
+        <button class="ib" id="prevMonth">‹</button>
+        <h1 id="monthTitle"></h1>
+        <button class="ib" id="nextMonth">›</button>
+        <button class="ib" id="todayBtn">Today</button>
+      </div>
+      <div class="dow">
+        <div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div>
+      </div>
+      <div class="grid" id="calendar"></div>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <!-- Stats sidebar -->
+    <aside class="side">
+      <section class="card" style="animation-delay:.12s">
+        <div class="tabs">
+          <button id="tabMonth" class="on">This month</button>
+          <button id="tabAll">All time</button>
+        </div>
+        <div class="ringbox">
+          <svg class="ring" viewBox="0 0 120 120">
+            <circle class="bg" cx="60" cy="60" r="50"/>
+            <circle class="fg" id="ringFg" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+            <text x="60" y="60" id="ringPct">0%</text>
+          </svg>
+          <div class="msg" id="statsMsg"></div>
+        </div>
+        <div class="stats" id="stats"></div>
+      </section>
+      <section class="card" style="animation-delay:.22s">
+        <div class="msg" id="streak"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<!-- Drawer for day editing -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+  <h2 id="drawerTitle"></h2>
+  <p id="drawerSub"></p>
+  <div class="opts" id="statusOpts"></div>
+  <textarea id="noteInput" placeholder="Note (optional): reason, teacher, homework..." maxlength="300"></textarea>
+  <div class="row">
+    <button class="ib danger" id="clearBtn">Clear</button>
+    <button class="ib" id="doneBtn">Done</button>
+  </div>
+</aside>
+
+<!-- Toast notifications -->
+<div class="toast" id="toast"></div>
+
+<!-- Loading indicator -->
+<div id="loading" class="loading">
+  <div class="spinner"></div>
+  <p>Loading...</p>
+</div>
+
+<script type="module" src="js/auth.js"></script>
+</body>
+</html>
