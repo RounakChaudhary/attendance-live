@@ -12,11 +12,21 @@ let cachedClasses = null;
 
 // Initialize admin panel
 export function initAdmin() {
-  if (!isAdmin) return;
+  console.log('initAdmin called, isAdmin:', isAdmin);
+  
+  if (!isAdmin) {
+    console.log('Not admin, skipping admin panel init');
+    return;
+  }
   
   const adminPanel = document.getElementById('adminPanel');
+  console.log('Admin panel element:', adminPanel);
+  
   if (adminPanel) {
     adminPanel.classList.remove('hidden');
+    console.log('✅ Admin panel shown');
+  } else {
+    console.error('❌ Admin panel element not found!');
   }
   
   // Set up event listeners
