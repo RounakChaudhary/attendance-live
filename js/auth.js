@@ -101,14 +101,22 @@ async function initializeApp(user) {
     const { isNew, data } = await ensureUserDoc(user);
     
     // Check if user is admin
+    console.log('Checking admin status for UID:', user.uid);
     const adminRef = doc(db, 'admins', user.uid);
     const adminSnap = await getDoc(adminRef);
     isAdmin = adminSnap.exists();
     
+    console.log('Admin document exists:', isAdmin);
+    if (adminSnap.exists()) {
+      console.log('Admin document data:', adminSnap.data());
+    }
+    
     // Show admin badge if admin
     if (isAdmin) {
       adminBadge.classList.remove('hidden');
-      console.log('✅ Admin access detected');
+      console.log('✅ Admin access detected - badge shown');
+    } else {
+      console.log('❌ Not an admin - no badge');
     }
     
     // Check consent
